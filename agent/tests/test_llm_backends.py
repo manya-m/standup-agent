@@ -103,3 +103,13 @@ async def test_openai_compatible_backend_round_trip():
         assert "".join([c async for c in b.stream_text("s", "u")]) == "Hello there."
     finally:
         await runner.cleanup()
+
+
+def test_leftover_claude_model_names_are_ignored_for_ollama(monkeypatch):
+    from standup_agent.llm import make_backend
+
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("CLASSIFIER_MODEL", "claude-haiku-5-5")
+    monkeypatch.setenv("REPLY_MODEL", "claude-sonnet-5-5")
+    b = make_backend()
+    assert (b.classifier_model, b.reply_model) == ("qwen2.5:3b", "qwen2.5:3b")

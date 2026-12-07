@@ -13,11 +13,14 @@ Providers:
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
+
+logger = logging.getLogger("standup-agent")
 
 
 class LLMBackend(Protocol):
@@ -150,14 +153,23 @@ PROVIDER_DEFAULTS = {
 }
 
 
+def _model_override(var: str, provider: str) -> str | None:
+    """Env override, ignoring Claude model names left over when switching away from Claude."""
+    value = (os.getenv(var) or "").strip()
+    if value.startswith("claude-") and provider != "anthropic":
+        logger.warning("ignoring %s=%s: not a %s model", var, value, provider)
+        return None
+    return value or None
+
+
 def make_backend(provider: str | None = None) -> LLMBackend | None:
     """Build the configured backend, or None if it has no credentials (rules-only mode)."""
     provider = (provider or os.getenv("LLM_PROVIDER", "anthropic")).lower()
     if provider not in PROVIDER_DEFAULTS:
         raise ValueError(f"LLM_PROVIDER must be one of {sorted(PROVIDER_DEFAULTS)}")
     d_cls, d_reply = PROVIDER_DEFAULTS[provider]
-    cls_model = os.getenv("CLASSIFIER_MODEL") or d_cls
-    reply_model = os.getenv("REPLY_MODEL") or d_reply
+    cls_model = _model_override("CLASSIFIER_MODEL", provider) or d_cls
+    reply_model = _model_override("REPLY_MODEL", provider) or d_reply
 
     if provider == "anthropic":
         if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
