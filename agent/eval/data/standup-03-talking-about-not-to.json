@@ -1,0 +1,20 @@
+{
+  "id": "standup-03-talking-about-not-to",
+  "synthetic": true,
+  "participants": ["Priya", "Rahul", "Alex"],
+  "utterances": [
+    {"speaker": "Priya", "text": "Let's start with Alex today.", "start": 0.0, "end": 1.8, "label": "silent", "addressee": "other"},
+    {"speaker": "Alex", "text": "I'm pairing with Manya on the checkout test this afternoon.", "start": 2.3, "end": 5.4, "label": "silent", "addressee": "group"},
+    {"speaker": "Alex", "text": "Rahul, can you send me the logs from Tuesday?", "start": 6.5, "end": 9.0, "label": "silent", "addressee": "other"},
+    {"speaker": "Rahul", "text": "Yeah, I'll drop them in the channel.", "start": 9.5, "end": 11.3, "label": "silent", "addressee": "other"},
+    {"speaker": "Priya", "text": "Manya's proxy, is Manya around tomorrow?", "start": 12.0, "end": 14.6, "label": "respond", "addressee": "agent"},
+    {"speaker": "__agent__", "text": "She's in tomorrow morning but out in the afternoon.", "start": 15.1, "end": 18.0},
+    {"speaker": "Priya", "text": "Okay, and what ticket is she on?", "start": 18.6, "end": 20.4, "label": "respond", "addressee": "agent"},
+    {"speaker": "__agent__", "text": "PLAT-311, the webhook retry queue.", "start": 20.9, "end": 23.0},
+    {"speaker": "Rahul", "text": "Right, Manya reviewed my PR yesterday, thanks for that.", "start": 23.8, "end": 26.6, "label": "backchannel", "addressee": "agent"},
+    {"speaker": "__agent__", "text": "I'll pass that on.", "start": 27.0, "end": 28.0},
+    {"speaker": "Priya", "text": "Rahul, your turn.", "start": 28.7, "end": 29.8, "label": "silent", "addressee": "other"},
+    {"speaker": "Rahul", "text": "Addressing the review comments, then picking up the cache bug.", "start": 30.3, "end": 33.6, "label": "silent", "addressee": "group"},
+    {"speaker": "Priya", "text": "Sounds good. Done for today.", "start": 34.2, "end": 35.8, "label": "silent", "addressee": "group"}
+  ]
+}

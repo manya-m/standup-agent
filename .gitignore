@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+agent/logs/
+agent/eval/.cache/
+
+# Node
+node_modules/
+web/.next/
+web/next-env.d.ts
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.local

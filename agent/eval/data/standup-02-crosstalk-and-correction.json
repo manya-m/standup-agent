@@ -1,0 +1,21 @@
+{
+  "id": "standup-02-crosstalk-and-correction",
+  "synthetic": true,
+  "participants": ["Priya", "Rahul", "Alex", "Sam"],
+  "utterances": [
+    {"speaker": "Priya", "text": "Quick one today, we have the planning meeting after.", "start": 0.0, "end": 3.0, "label": "silent", "addressee": "group"},
+    {"speaker": "Sam", "text": "Rahul, did the indexing job finish overnight?", "start": 4.1, "end": 6.5, "label": "silent", "addressee": "other"},
+    {"speaker": "Rahul", "text": "It did, took about forty minutes.", "start": 7.0, "end": 9.0, "label": "silent", "addressee": "other"},
+    {"speaker": "Sam", "text": "Nice, that's way faster than last week.", "start": 9.4, "end": 11.5, "label": "silent", "addressee": "other"},
+    {"speaker": "Alex", "text": "I think the API rate limiting is still blocked, right? So we can't launch the partner beta.", "start": 12.8, "end": 17.6, "label": "respond", "addressee": "group"},
+    {"speaker": "__agent__", "text": "Small correction: Manya merged the rate limiting yesterday and it's live in production.", "start": 18.3, "end": 22.4},
+    {"speaker": "Alex", "text": "Oh perfect, I missed that.", "start": 22.9, "end": 24.2, "label": "silent", "addressee": "agent"},
+    {"speaker": "Priya", "text": "Does anyone know when the new designs land?", "start": 25.0, "end": 27.3, "label": "silent", "addressee": "group"},
+    {"speaker": "Sam", "text": "Thursday, I talked to the design team.", "start": 28.0, "end": 30.1, "label": "silent", "addressee": "other"},
+    {"speaker": "Priya", "text": "Alright. Sam, what's your update?", "start": 30.8, "end": 32.6, "label": "silent", "addressee": "other"},
+    {"speaker": "Sam", "text": "Finishing the billing migration, should be done tomorrow.", "start": 33.0, "end": 36.2, "label": "silent", "addressee": "group"},
+    {"speaker": "Priya", "text": "Is anybody free to review it?", "start": 36.8, "end": 38.4, "label": "silent", "addressee": "group"},
+    {"speaker": "Rahul", "text": "I can take it.", "start": 39.0, "end": 39.9, "label": "silent", "addressee": "other"},
+    {"speaker": "Priya", "text": "Thanks. Okay, let's wrap.", "start": 40.5, "end": 42.0, "label": "silent", "addressee": "group"}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "standup-01-round-robin",
+  "synthetic": true,
+  "participants": ["Priya", "Rahul", "Alex"],
+  "utterances": [
+    {"speaker": "Priya", "text": "Morning everyone, let's get started. Rahul, you first.", "start": 0.0, "end": 3.2, "label": "silent", "addressee": "other"},
+    {"speaker": "Rahul", "text": "Yesterday I finished the search indexing PR.", "start": 3.6, "end": 6.4, "label": "silent", "addressee": "group"},
+    {"speaker": "Rahul", "text": "Today I'm addressing review comments, and no blockers.", "start": 7.3, "end": 10.5, "label": "silent", "addressee": "group"},
+    {"speaker": "Priya", "text": "Thanks Rahul. Alex?", "start": 11.0, "end": 12.1, "label": "silent", "addressee": "other"},
+    {"speaker": "Alex", "text": "Still fighting the flaky checkout test.", "start": 12.6, "end": 14.9, "label": "silent", "addressee": "group"},
+    {"speaker": "Alex", "text": "Hoping to pair on it this afternoon.", "start": 16.0, "end": 18.0, "label": "silent", "addressee": "group"},
+    {"speaker": "Priya", "text": "Okay. Manya, you're up.", "start": 18.8, "end": 20.3, "label": "respond", "addressee": "agent"},
+    {"speaker": "__agent__", "text": "Yesterday Manya merged the rate limiting PR, it's live. Today she's starting the webhook retry queue and pairing with Alex on the checkout test. One blocker: staging database credentials from DevOps.", "start": 20.8, "end": 31.0},
+    {"speaker": "Priya", "text": "Who's chasing DevOps for those credentials?", "start": 31.6, "end": 33.8, "label": "respond", "addressee": "agent"},
+    {"speaker": "__agent__", "text": "Manya already asked them yesterday. I'll let her know it's still open.", "start": 34.3, "end": 38.0},
+    {"speaker": "Priya", "text": "Great. Anything else from anyone?", "start": 38.5, "end": 40.4, "label": "silent", "addressee": "group"},
+    {"speaker": "Rahul", "text": "Nope, I'm good.", "start": 41.2, "end": 42.3, "label": "silent", "addressee": "group"},
+    {"speaker": "Priya", "text": "Cool, thanks all.", "start": 42.8, "end": 44.0, "label": "silent", "addressee": "group"}
+  ]
+}
