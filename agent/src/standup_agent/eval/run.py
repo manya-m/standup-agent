@@ -1,7 +1,7 @@
 """Benchmark turn-taking policies on labelled conversations.
 
     uv run standup-eval                       # rules-only detector, no API key needed
-    uv run standup-eval --detector hybrid     # rules + Claude Haiku (cached to eval/.cache)
+    uv run standup-eval --detector hybrid     # rules + LLM_PROVIDER's model (cached to eval/.cache)
     uv run standup-eval --csv results.csv     # also dump per-turn predictions
 """
 
@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..addressee import AddresseeResult, HybridAddressee, LLMAddressee, RuleAddressee
 from ..config import AgentConfig
+from ..llm import make_backend
 from ..transcript import Transcript, Utterance
 from ..turn_policy import make_policy
 from .simulate import Conversation, TurnRecord, score, simulate
@@ -53,19 +54,20 @@ def build_detector(kind: str, cfg: AgentConfig, participants: set[str], notes: s
     rules = RuleAddressee(cfg.aliases, participants)
     if kind == "rules":
         return rules
-    import anthropic
-
+    backend = make_backend()
+    if backend is None:
+        raise SystemExit("no LLM credentials: set LLM_PROVIDER (+ its key) or use --detector rules")
     llm = LLMAddressee(
-        anthropic.AsyncAnthropic(),
-        model=cfg.classifier_model,
+        backend,
         agent_name=cfg.agent_display_name,
         owner=cfg.owner_name,
         aliases=cfg.aliases,
         notes=notes,
     )
     inner = llm if kind == "llm" else HybridAddressee(rules, llm)
-    cache = DEFAULT_DATA.parent / ".cache" / f"{kind}-{cfg.classifier_model}.json"
-    return CachedDetector(inner, cache, key_prefix=f"{kind}|{cfg.classifier_model}|{notes}|")
+    model = f"{backend.name}-{backend.classifier_model}".replace("/", "_").replace(":", "_")
+    cache = DEFAULT_DATA.parent / ".cache" / f"{kind}-{model}.json"
+    return CachedDetector(inner, cache, key_prefix=f"{kind}|{model}|{notes}|")
 
 
 def _fmt(v: float) -> str:

@@ -34,6 +34,7 @@ from livekit.plugins import cartesia, deepgram
 from .addressee import AddresseeResult, HybridAddressee, LLMAddressee, RuleAddressee
 from .config import AgentConfig
 from .events import EventSink
+from .llm import make_backend
 from .responder import Responder
 from .transcript import AGENT_SPEAKER, Transcript, Utterance
 from .turn_policy import Decision, TurnState, make_policy
@@ -71,13 +72,10 @@ class StandupAgent:
         self.rules = RuleAddressee(cfg.aliases)
         self.detector: RuleAddressee | HybridAddressee = self.rules
         self.responder: Responder | None = None
-        if os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"):
-            import anthropic
-
-            client = anthropic.AsyncAnthropic()
+        self.llm = make_backend()
+        if self.llm is not None:
             llm = LLMAddressee(
-                client,
-                model=cfg.classifier_model,
+                self.llm,
                 agent_name=cfg.agent_display_name,
                 owner=cfg.owner_name,
                 aliases=cfg.aliases,
@@ -85,14 +83,14 @@ class StandupAgent:
             )
             self.detector = HybridAddressee(self.rules, llm)
             self.responder = Responder(
-                client,
-                model=cfg.reply_model,
-                agent_name=cfg.agent_display_name,
-                owner=cfg.owner_name,
-                notes=notes,
+                self.llm, agent_name=cfg.agent_display_name, owner=cfg.owner_name, notes=notes
+            )
+            logger.info(
+                "LLM provider %s (classifier %s, replies %s)",
+                self.llm.name, self.llm.classifier_model, self.llm.reply_model,
             )
         else:
-            logger.warning("No Anthropic credentials: using rule-based addressee only, no replies")
+            logger.warning("No LLM credentials: rule-based addressee only, no generated replies")
 
         # endpointing/utterance_end tuned for group conversation (people pause mid-thought).
         self.stt = deepgram.STT(
@@ -165,7 +163,22 @@ class StandupAgent:
                 if pub.track and pub.kind == rtc.TrackKind.KIND_AUDIO:
                     self._on_track_subscribed(pub.track, pub, p)
         self._on_participant_change()
-        await self.events.emit("agent_started", policy=self.policy.name)
+        await self.events.emit(
+            "agent_started",
+            policy=self.policy.name,
+            llm=self.llm.name if self.llm else "none (rules only)",
+        )
+        warmup = getattr(self.llm, "warmup", None)
+        if warmup is not None:
+            self._spawn(self._warmup(warmup))
+
+    async def _warmup(self, fn) -> None:
+        try:
+            await fn()
+        except Exception as e:
+            msg = getattr(e, "message", None) or str(e)
+            logger.warning("LLM warmup failed: %s", msg)
+            await self.events.emit("error", where="llm warmup", error=msg[:400])
 
     def _on_participant_change(self) -> None:
         self._refresh_participants()

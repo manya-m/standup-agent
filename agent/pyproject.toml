@@ -6,6 +6,7 @@ requires-python = ">=3.11,<3.15"
 dependencies = [
     "livekit-agents[deepgram,cartesia,silero]~=1.9",
     "anthropic>=2.0",
+    "openai>=1.40",
     "pydantic>=2.7",
     "python-dotenv>=1.0",
 ]

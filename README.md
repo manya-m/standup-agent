@@ -64,7 +64,7 @@ Why these choices:
   speaker-attributed text in the middle. The voice layer could be swapped for a full-duplex
   model later; the policy stays the same.
 - **Hybrid addressee detection**: instant rules handle obvious cases ("Manya, you're up");
-  Claude Haiku handles the rest and also checks for statements that contradict the owner's notes.
+  the LLM (Claude Haiku, or a free local/hosted model) handles the rest and also checks for statements that contradict the owner's notes.
 - **Policies are pure functions** of a `TurnState`, so the same code runs live and in the
   offline benchmark.
 
@@ -75,8 +75,9 @@ agent/
   src/standup_agent/
     main.py          LiveKit worker: listening, deciding, speaking, barge-in
     turn_policy.py   ⭐ SmartPolicy vs NaivePolicy
-    addressee.py     rules, Claude Haiku classifier, hybrid
-    responder.py     Claude Sonnet replies, streamed sentence by sentence
+    addressee.py     rules, LLM classifier, hybrid
+    responder.py     LLM replies, streamed sentence by sentence
+    llm.py           providers: Claude, Ollama (local), Groq, any OpenAI-compatible server
     transcript.py    speaker-attributed rolling transcript
     events.py        decisions → data channel (UI) + JSONL logs
     eval/            offline benchmark (simulate.py, run.py)
@@ -95,7 +96,18 @@ web/                 Next.js call UI + token API
 | [LiveKit Cloud](https://cloud.livekit.io) | rooms / WebRTC | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` |
 | [Deepgram](https://deepgram.com) | streaming speech-to-text | `DEEPGRAM_API_KEY` |
 | [Cartesia](https://cartesia.ai) | text-to-speech | `CARTESIA_API_KEY` |
-| [Anthropic](https://platform.claude.com) | addressee classifier + replies | `ANTHROPIC_API_KEY` |
+| An LLM (pick one, see below) | addressee classifier + replies | `LLM_PROVIDER` (+ key) |
+
+**Choosing the LLM** (`LLM_PROVIDER` in `agent/.env`):
+
+| Provider | Cost | Setup |
+|---|---|---|
+| `ollama` | free, runs on your machine | install [Ollama](https://ollama.com/download), run `ollama pull qwen2.5:3b` |
+| `groq` | free tier | key from [console.groq.com](https://console.groq.com/keys) → `GROQ_API_KEY` |
+| `anthropic` | paid | key from [platform.claude.com](https://platform.claude.com) → `ANTHROPIC_API_KEY` |
+
+The same benchmark runs on every provider, so you can compare them:
+`LLM_PROVIDER=ollama uv run standup-eval --detector hybrid`.
 
 ### 2. Agent
 
@@ -130,7 +142,7 @@ Set `TURN_POLICY=naive` in `agent/.env` to demo the baseline bot side by side.
 cd agent
 uv run pytest
 uv run standup-eval                         # rules only, free
-uv run standup-eval --detector hybrid       # rules + Claude Haiku (results cached)
+uv run standup-eval --detector hybrid       # rules + your LLM_PROVIDER (results cached)
 uv run standup-eval --csv results.csv       # per-turn predictions for error analysis
 ```
 

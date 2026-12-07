@@ -9,7 +9,6 @@ Three implementations share one interface:
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from typing import Literal, Protocol
@@ -150,20 +149,18 @@ clearly contradicts the notes below (e.g. says a task is blocked when the notes 
 
 
 class LLMAddressee:
-    """Claude Haiku classifier with structured JSON output."""
+    """LLM classifier (Claude Haiku by default; any backend from llm.py) with JSON output."""
 
     def __init__(
         self,
-        client,  # anthropic.AsyncAnthropic
+        backend,  # llm.LLMBackend
         *,
-        model: str,
         agent_name: str,
         owner: str,
         aliases: list[str],
         notes: str,
     ) -> None:
-        self.client = client
-        self.model = model
+        self.backend = backend
         self.system = _SYSTEM.format(
             agent_name=agent_name,
             owner=owner,
@@ -174,31 +171,24 @@ class LLMAddressee:
 
     async def classify(self, transcript: Transcript, latest: Utterance) -> AddresseeResult:
         convo = transcript.format(self.agent_name, n=12)
-        resp = await self.client.messages.create(
-            model=self.model,
-            max_tokens=256,
-            # Latency matters more than depth here: low effort, no thinking.
-            thinking={"type": "disabled"},
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": _SCHEMA}},
-            system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
-            messages=[
-                {
-                    "role": "user",
-                    "content": f"Transcript (oldest first):\n{convo}\n\n"
-                    f"Classify the last utterance, by [{latest.speaker}]: \"{latest.text}\"",
-                }
-            ],
+        user = (
+            f"Transcript (oldest first):\n{convo}\n\n"
+            f'Classify the last utterance, by [{latest.speaker}]: "{latest.text}"'
         )
-        if resp.stop_reason == "refusal":
-            return AddresseeResult("other", 0.0, False, reason="classifier refused", source="llm")
-        text = next((b.text for b in resp.content if b.type == "text"), "{}")
-        data = json.loads(text)
+        data = await self.backend.complete_json(self.system, user, _SCHEMA)
+        target = str(data.get("target", "other")).lower()
+        if target not in ("agent", "other", "group"):
+            target = "other"
+        try:
+            confidence = float(data.get("confidence", 0.5))
+        except (TypeError, ValueError):
+            confidence = 0.5
         return AddresseeResult(
-            target=data["target"],
-            confidence=max(0.0, min(1.0, float(data["confidence"]))),
-            needs_response=bool(data["needs_response"]),
-            correction_needed=bool(data["correction_needed"]),
-            reason=data.get("reason", ""),
+            target=target,  # type: ignore[arg-type]
+            confidence=max(0.0, min(1.0, confidence)),
+            needs_response=bool(data.get("needs_response", False)),
+            correction_needed=bool(data.get("correction_needed", False)),
+            reason=str(data.get("reason", ""))[:120],
             source="llm",
         )
 

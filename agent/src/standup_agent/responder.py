@@ -1,4 +1,6 @@
-"""Reply generation with Claude, streamed sentence by sentence so TTS can start early."""
+"""Reply generation (Claude by default, or any backend in llm.py).
+
+Streamed sentence by sentence so TTS can start early."""
 
 from __future__ import annotations
 
@@ -35,9 +37,8 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 
 class Responder:
-    def __init__(self, client, *, model: str, agent_name: str, owner: str, notes: str) -> None:
-        self.client = client  # anthropic.AsyncAnthropic
-        self.model = model
+    def __init__(self, backend, *, agent_name: str, owner: str, notes: str) -> None:
+        self.backend = backend  # llm.LLMBackend
         self.agent_name = agent_name
         self.system = _SYSTEM.format(agent_name=agent_name, owner=owner, notes=notes)
 
@@ -45,30 +46,14 @@ class Responder:
         """Stream the reply and yield complete sentences as soon as they're ready."""
         convo = transcript.format(self.agent_name, n=20)
         hint = _MODE_HINT.get(mode, _MODE_HINT[Decision.RESPOND])
+        user = f"Meeting transcript so far (oldest first):\n{convo}\n\n{hint}"
         buf = ""
-        async with self.client.beta.messages.stream(
-            model=self.model,
-            max_tokens=300,
-            # Spoken replies are short; low effort and no thinking keep latency down.
-            thinking={"type": "between_tools"},
-            output_config={"effort": "low"},
-            # Server-side fallback: if the model declines, the API retries on a fallback model.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
-            messages=[
-                {
-                    "role": "user",
-                    "content": f"Meeting transcript so far (oldest first):\n{convo}\n\n{hint}",
-                }
-            ],
-        ) as stream:
-            async for chunk in stream.text_stream:
-                buf += chunk
-                parts = _SENTENCE_END.split(buf)
-                for sentence in parts[:-1]:
-                    if sentence.strip():
-                        yield sentence.strip()
-                buf = parts[-1]
+        async for chunk in self.backend.stream_text(self.system, user):
+            buf += chunk
+            parts = _SENTENCE_END.split(buf)
+            for sentence in parts[:-1]:
+                if sentence.strip():
+                    yield sentence.strip()
+            buf = parts[-1]
         if buf.strip():
             yield buf.strip()

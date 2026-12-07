@@ -23,12 +23,6 @@ class AgentConfig:
         default_factory=lambda: Path(os.getenv("OWNER_NOTES", "context/notes.md"))
     )
 
-    # Models: a fast one for the per-utterance decision, a stronger one for replies.
-    classifier_model: str = field(
-        default_factory=lambda: os.getenv("CLASSIFIER_MODEL", "claude-haiku-5-5")
-    )
-    reply_model: str = field(default_factory=lambda: os.getenv("REPLY_MODEL", "claude-sonnet-5-5"))
-
     # Policy: "smart" (our turn policy) or "naive" (reply after any pause) for A/B demos.
     policy: str = field(default_factory=lambda: os.getenv("TURN_POLICY", "smart"))
 
