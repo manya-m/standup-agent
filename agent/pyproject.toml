@@ -2,7 +2,7 @@
 name = "standup-agent"
 version = "0.1.0"
 description = "A voice agent that joins group calls and decides whether, when and how to speak."
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 dependencies = [
     "livekit-agents[deepgram,cartesia,silero]~=1.9",
     "anthropic>=2.0",
