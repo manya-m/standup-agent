@@ -203,6 +203,12 @@ class LLMAddressee:
         )
 
 
+def _short(e: Exception) -> str:
+    """The API's own error message, trimmed for the UI."""
+    msg = getattr(e, "message", None) or str(e)
+    return msg[:300]
+
+
 class HybridAddressee:
     """Rules when they confidently say "agent", otherwise ask the LLM.
 
@@ -224,5 +230,6 @@ class HybridAddressee:
         except Exception as e:  # network/API failure: fall back to the rule result
             return AddresseeResult(
                 quick.target, quick.confidence, quick.needs_response,
-                reason=f"llm failed ({type(e).__name__}); {quick.reason}", source="rules",
+                reason=f"llm failed ({type(e).__name__}: {_short(e)}); {quick.reason}",
+                source="rules",
             )

@@ -47,6 +47,8 @@ function describe(e: AgentEvent): { label: string; detail: string; color?: strin
             detail: `said: “${e.said}”${e.interrupted ? " (cut off)" : ""}`,
             color: "text-indigo-300",
           };
+    case "error":
+      return { label: "error", detail: `${e.where}: ${e.error}`, color: "text-red-400" };
     default:
       return { label: e.type, detail: "" };
   }

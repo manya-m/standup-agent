@@ -325,8 +325,19 @@ class StandupAgent:
         except asyncio.CancelledError:
             interrupted = True
             raise
-        except Exception:
+        except Exception as e:
             logger.exception("speaking failed")
+            msg = getattr(e, "message", None) or str(e)
+            err = f"{type(e).__name__}: {msg}"[:400]
+            self._spawn(self.events.emit("error", where="reply", error=err))
+            if not spoken:  # say something rather than going silent mid-turn
+                fallback = f"Sorry, I'll check with {self.cfg.owner_name} and follow up."
+                try:
+                    await self._play(fallback, t_decided, first)
+                    spoken.append(fallback)
+                    await self.source.wait_for_playout()
+                except Exception:
+                    logger.exception("fallback speech failed")
         finally:
             self.agent_speaking = False
             text = " ".join(spoken) + (" [interrupted]" if interrupted else "")
