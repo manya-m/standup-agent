@@ -36,3 +36,34 @@ def test_group():
 def test_no_cue_is_low_confidence():
     r = classify("The build was slow today.")
     assert r.confidence < 0.5
+
+
+@pytest.mark.parametrize(
+    "text", ["Raul, did you build the pass?", "Okay. Hey, Rahul.", "Sam, what's your update?"]
+)
+def test_vocative_to_someone_else_even_if_not_in_room(text):
+    assert classify(text).target == "other"
+
+
+def test_talking_about_owner_is_not_confidently_to_agent():
+    r = classify("Manya hasn't started the webhook work yet.")
+    assert r.target == "agent" and r.confidence < 0.8  # goes to the LLM to decide
+
+
+def test_vocative_to_agent():
+    r = classify("Okay. Manya, what's the blocker?")
+    assert r.target == "agent" and r.confidence >= 0.8
+
+
+async def test_hybrid_keeps_clear_vocative_over_llm_guess():
+    from standup_agent.addressee import AddresseeResult, HybridAddressee
+
+    class WrongLLM:
+        async def classify(self, t, u):
+            return AddresseeResult("agent", 1.0, True, reason="guess", source="llm")
+
+    t = Transcript()
+    u = Utterance("Priya", "Raul, did you build the pass?", 0, 1)
+    t.add(u)
+    h = HybridAddressee(RuleAddressee(["manya", "proxy"], {"Priya"}), WrongLLM())
+    assert (await h.classify(t, u)).target == "other"

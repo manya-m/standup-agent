@@ -42,6 +42,20 @@ _QUESTION_RE = re.compile(
 _HANDOFF_RE = re.compile(
     r"\b(you'?re up|your turn|go ahead|over to you|what about you|how about you|you next)\b", re.I
 )
+# "Rahul, ..." / "Hey, Rahul." / "Okay. Raul, did you..." -> a name used to address someone.
+# STT capitalises names, so a capitalised word in vocative position is a strong cue even
+# when that person isn't (yet) in the participant list.
+_VOCATIVE_RE = re.compile(
+    r"(?:^|[.!?]\s+)(?:(?:hey|hi|hello|okay|ok|so|and|um|alright)[,.!]?\s+)*"
+    r"([A-Z][a-z]+)(?=\s*[,?.!]|\s*$)"
+)
+_NOT_NAMES = {
+    "yes", "no", "okay", "ok", "right", "thanks", "thank", "sure", "well", "hey", "hi",
+    "hello", "so", "and", "great", "cool", "nice", "perfect", "alright", "yeah", "nope",
+    "sorry", "wait", "good", "morning", "everyone", "team", "guys", "folks", "anyone",
+}
+_SECOND_PERSON_RE = re.compile(r"\b(you|your|you're|you've|you'll)\b", re.I)
+
 _GROUP_RE = re.compile(
     r"\b(everyone|anyone|anybody|all of you|you all|y'?all|guys|team|folks)\b", re.I
 )
@@ -75,16 +89,45 @@ class RuleAddressee:
     async def classify(self, transcript: Transcript, latest: Utterance) -> AddresseeResult:
         return self.classify_sync(transcript, latest)
 
+    def _vocatives(self, text: str) -> list[str]:
+        return [
+            m.group(1).lower()
+            for m in _VOCATIVE_RE.finditer(text)
+            if m.group(1).lower() not in _NOT_NAMES
+        ]
+
     def classify_sync(self, transcript: Transcript, latest: Utterance) -> AddresseeResult:
         text = latest.text.strip()
         is_question = bool(_QUESTION_RE.search(text))
         handoff = bool(_HANDOFF_RE.search(text))
         named_agent = bool(self._alias_re and self._alias_re.search(text))
         named_other = self._mentions_other(text, latest.speaker)
+        vocatives = self._vocatives(text)
+        addressed_agent = any(v in self.aliases for v in vocatives)
+        addressed_other = any(
+            v not in self.aliases and v != latest.speaker.lower().split()[0] for v in vocatives
+        )
 
-        if named_agent and not named_other:
+        # "Manya, you're up." / "Proxy, what's the blocker?"
+        if addressed_agent and not addressed_other:
             return AddresseeResult(
-                "agent", 0.9, is_question or handoff, reason="agent named", source="rules"
+                "agent", 0.9, is_question or handoff, reason="agent addressed by name",
+                source="rules",
+            )
+        # "Raul, did you build it?" / "Hey, Rahul."
+        if addressed_other and not addressed_agent:
+            return AddresseeResult(
+                "other", 0.85, is_question or handoff, reason="someone else addressed by name",
+                source="rules",
+            )
+
+        # Name mentioned, not in address position: "Manya hasn't started the webhook work".
+        # Could be *about* the agent's owner rather than *to* the agent: let the LLM decide.
+        if named_agent and not named_other:
+            to_agent = handoff or (is_question and bool(_SECOND_PERSON_RE.search(text)))
+            return AddresseeResult(
+                "agent", 0.9 if to_agent else 0.6, is_question or handoff,
+                reason="agent named" if to_agent else "agent mentioned", source="rules",
             )
 
         # Follow-up: the agent spoke right before this human utterance and it's a question
@@ -216,10 +259,23 @@ class HybridAddressee:
         if quick.target == "agent" and quick.confidence >= self.trust_rules_above:
             return quick
         try:
-            return await self.llm.classify(transcript, latest)
+            result = await self.llm.classify(transcript, latest)
         except Exception as e:  # network/API failure: fall back to the rule result
             return AddresseeResult(
                 quick.target, quick.confidence, quick.needs_response,
                 reason=f"llm failed ({type(e).__name__}: {_short(e)}); {quick.reason}",
                 source="rules",
             )
+        # A clear "Rahul, ..." beats an LLM guess that it was for us, unless the LLM found
+        # something to correct. Small local models get this wrong surprisingly often.
+        if (
+            quick.target == "other"
+            and quick.confidence >= 0.8
+            and result.target == "agent"
+            and not result.correction_needed
+        ):
+            return AddresseeResult(
+                "other", quick.confidence, quick.needs_response,
+                reason=f"{quick.reason} (overrode llm: {result.reason})"[:160], source="rules",
+            )
+        return result
